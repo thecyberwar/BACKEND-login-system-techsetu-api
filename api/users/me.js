@@ -1,4 +1,5 @@
 import { applyCors, sendServerError } from '../_lib/http.js';
+import { authenticateRequest, getFirebaseServicesAsync } from '../_lib/firebase.js';
 
 function serializeProfile(uid, data = {}) {
   return {
@@ -24,13 +25,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { authenticateRequest, getFirebaseServices } = await import('../_lib/firebase.js');
     const user = await authenticateRequest(req);
     if (!user) {
       return res.status(401).json({ ok: false, error: 'Sign in is required.' });
     }
 
-    const { db, fieldValue, auth } = getFirebaseServices();
+    const { db, fieldValue } = await getFirebaseServicesAsync();
     const profileRef = db.collection('userProfiles').doc(user.uid);
     const profileSnapshot = await profileRef.get();
 
@@ -50,7 +50,6 @@ export default async function handler(req, res) {
           profile: serializeProfile(user.uid, createdProfile.data()),
         });
       }
-
       return res.status(200).json({
         ok: true,
         profile: serializeProfile(user.uid, profileSnapshot.data()),
@@ -75,25 +74,18 @@ export default async function handler(req, res) {
       return res.status(400).json({ ok: false, error: 'No supported profile fields were provided.' });
     }
 
-    if (patch.displayName !== undefined) {
-      await auth.updateUser(user.uid, { displayName: patch.displayName });
-    }
     patch.email = user.email || '';
     patch.updatedAt = fieldValue.serverTimestamp();
     if (!profileSnapshot.exists) {
       patch.createdAt = fieldValue.serverTimestamp();
     }
     await profileRef.set(patch, { merge: true });
-
     const updatedSnapshot = await profileRef.get();
     return res.status(200).json({
       ok: true,
       profile: serializeProfile(user.uid, updatedSnapshot.data()),
     });
   } catch (error) {
-    if (error?.code === 'auth/user-not-found') {
-      return res.status(401).json({ ok: false, error: 'This account is no longer available.' });
-    }
     return sendServerError(res, error);
   }
 }
