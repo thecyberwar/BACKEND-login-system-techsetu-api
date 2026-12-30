@@ -1,8 +1,9 @@
-import { applyCors, sendServerError } from '../_lib/http.js';
-import { FirebaseAuthApiError, signInWithPassword } from '../_lib/firebase-rest.js';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { applyCors, sendServerError } from '../_lib/http';
+import { FirebaseAuthApiError, signInWithPassword } from '../_lib/firebase-rest';
 
-export default async function handler(req, res) {
-  if (!applyCors(req, res)) return;
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!applyCors(req as any, res as any)) return;
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST, OPTIONS');
     return res.status(405).json({ ok: false, error: 'Method not allowed.' });
@@ -10,12 +11,9 @@ export default async function handler(req, res) {
 
   const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
   if (!email || !password || email.length > 254 || password.length > 4096) {
-    return res.status(400).json({
-      ok: false,
-      code: 'auth/invalid-input',
-      error: 'Please enter a valid email address and password.',
-    });
+    return res.status(400).json({ ok: false, code: 'auth/invalid-input', error: 'Please enter a valid email and password.' });
   }
 
   try {
@@ -34,12 +32,8 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     if (error instanceof FirebaseAuthApiError) {
-      return res.status(error.status).json({
-        ok: false,
-        code: error.code,
-        error: error.message,
-      });
+      return res.status(error.status).json({ ok: false, code: error.code, error: error.message });
     }
-    return sendServerError(res, error);
+    return sendServerError(res as any, error);
   }
 }

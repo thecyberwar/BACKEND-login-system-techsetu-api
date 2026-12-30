@@ -2,9 +2,12 @@
   "name": "tech-setu-login-api",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
   "engines": {
     "node": "20.x"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "devDependencies": {
+    "@vercel/node": "^3.0.0",
+    "typescript": "^5.4.5"
+  }
 }
