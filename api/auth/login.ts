@@ -1,24 +1,26 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { applyCors, sendServerError } from '../_lib/http';
 import { FirebaseAuthApiError, signInWithPassword } from '../_lib/firebase-rest';
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (!applyCors(req as any, res as any)) return;
+export default async function handler(req: IncomingMessage & { body?: Record<string,unknown> }, res: ServerResponse) {
+  if (!applyCors(req, res)) return;
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST, OPTIONS');
-    return res.status(405).json({ ok: false, error: 'Method not allowed.' });
+    res.writeHead(405); res.end(JSON.stringify({ ok: false, error: 'Method not allowed.' })); return;
   }
 
   const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
   if (!email || !password || email.length > 254 || password.length > 4096) {
-    return res.status(400).json({ ok: false, code: 'auth/invalid-input', error: 'Please enter a valid email and password.' });
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: false, code: 'auth/invalid-input', error: 'Please enter a valid email and password.' })); return;
   }
 
   try {
     const account = await signInWithPassword(email, password);
-    return res.status(200).json({
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
       ok: true,
       idToken: account.idToken,
       refreshToken: account.refreshToken,
@@ -29,11 +31,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         displayName: account.displayName || '',
         emailVerified: Boolean(account.emailVerified),
       },
-    });
+    }));
   } catch (error) {
     if (error instanceof FirebaseAuthApiError) {
-      return res.status(error.status).json({ ok: false, code: error.code, error: error.message });
+      res.writeHead(error.status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, code: error.code, error: error.message })); return;
     }
-    return sendServerError(res as any, error);
+    sendServerError(res, error);
   }
 }

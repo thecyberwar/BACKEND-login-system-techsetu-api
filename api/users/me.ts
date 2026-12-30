@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { applyCors, sendServerError } from '../_lib/http';
 import { verifyIdToken } from '../_lib/firebase-rest';
 import { getDb, serverTimestamp } from '../_lib/firestore';
@@ -15,22 +15,27 @@ function serializeProfile(uid: string, data: Record<string, unknown> | null = {}
   };
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (!applyCors(req as any, res as any)) return;
+export default async function handler(req: IncomingMessage & { body?: Record<string,unknown>; headers: Record<string,string> }, res: ServerResponse) {
+  if (!applyCors(req, res)) return;
   if (req.method !== 'GET' && req.method !== 'PATCH') {
     res.setHeader('Allow', 'GET, PATCH, OPTIONS');
-    return res.status(405).json({ ok: false, error: 'Method not allowed.' });
+    res.writeHead(405, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: false, error: 'Method not allowed.' })); return;
   }
 
-  const authorization = req.headers.authorization;
-  if (typeof authorization !== 'string' || !/^Bearer\s+\S+$/i.test(authorization)) {
-    return res.status(401).json({ ok: false, error: 'Sign in is required.' });
+  const authorization = req.headers['authorization'] || '';
+  if (!/^Bearer\s+\S+$/i.test(authorization)) {
+    res.writeHead(401, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: false, error: 'Sign in is required.' })); return;
   }
 
   try {
     const token = authorization.replace(/^Bearer\s+/i, '');
     const user = await verifyIdToken(token);
-    if (!user) return res.status(401).json({ ok: false, error: 'Sign in is required.' });
+    if (!user) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'Sign in is required.' })); return;
+    }
 
     const db = await getDb();
     const profileRef = db.collection('userProfiles').doc(user.uid);
@@ -47,34 +52,42 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         };
         await profileRef.set(initial, { merge: true });
         const created = await profileRef.get();
-        return res.status(200).json({ ok: true, profile: serializeProfile(user.uid, created.data()) });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, profile: serializeProfile(user.uid, created.data()) })); return;
       }
-      return res.status(200).json({ ok: true, profile: serializeProfile(user.uid, profileSnapshot.data()) });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, profile: serializeProfile(user.uid, profileSnapshot.data()) })); return;
     }
 
-    // PATCH
     const body = req.body || {};
     const patch: Record<string, unknown> = {};
-    if (Object.hasOwn(body, 'displayName')) {
-      if (typeof body.displayName !== 'string' || body.displayName.trim().length > 80)
-        return res.status(400).json({ ok: false, error: 'Name must be at most 80 characters.' });
-      patch.displayName = body.displayName.trim();
+    if (Object.prototype.hasOwnProperty.call(body, 'displayName')) {
+      if (typeof body.displayName !== 'string' || (body.displayName as string).trim().length > 80) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'Name must be at most 80 characters.' })); return;
+      }
+      patch.displayName = (body.displayName as string).trim();
     }
-    if (Object.hasOwn(body, 'companyName')) {
-      if (typeof body.companyName !== 'string' || body.companyName.trim().length > 120)
-        return res.status(400).json({ ok: false, error: 'Company name must be at most 120 characters.' });
-      patch.companyName = body.companyName.trim();
+    if (Object.prototype.hasOwnProperty.call(body, 'companyName')) {
+      if (typeof body.companyName !== 'string' || (body.companyName as string).trim().length > 120) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'Company name must be at most 120 characters.' })); return;
+      }
+      patch.companyName = (body.companyName as string).trim();
     }
-    if (Object.keys(patch).length === 0)
-      return res.status(400).json({ ok: false, error: 'No supported profile fields were provided.' });
+    if (Object.keys(patch).length === 0) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'No supported profile fields were provided.' })); return;
+    }
 
     patch.email = user.email;
     patch.updatedAt = serverTimestamp();
     if (!profileSnapshot.exists) patch.createdAt = serverTimestamp();
     await profileRef.set(patch, { merge: true });
     const updated = await profileRef.get();
-    return res.status(200).json({ ok: true, profile: serializeProfile(user.uid, updated.data()) });
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, profile: serializeProfile(user.uid, updated.data()) }));
   } catch (error) {
-    return sendServerError(res as any, error);
+    sendServerError(res, error);
   }
 }
