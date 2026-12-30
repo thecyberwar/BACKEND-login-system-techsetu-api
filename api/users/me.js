@@ -1,4 +1,3 @@
-import { authenticateRequest, getFirebaseServices } from '../_lib/firebase.js';
 import { applyCors, sendServerError } from '../_lib/http.js';
 
 function serializeProfile(uid, data = {}) {
@@ -20,6 +19,7 @@ export default async function handler(req, res) {
   }
 
   try {
+    const { authenticateRequest, getFirebaseServices } = await import('../_lib/firebase.js');
     const user = await authenticateRequest(req);
     if (!user) {
       return res.status(401).json({ ok: false, error: 'Sign in is required.' });
