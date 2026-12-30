@@ -7,6 +7,10 @@
     "node": "20.x"
   },
   "dependencies": {
-    "firebase-admin": "^14.7.0"
+    "firebase-admin": "^12.7.0",
+    "jose": "^2.0.6"
+  },
+  "overrides": {
+    "jose": "^2.0.6"
   }
 }
