@@ -13,6 +13,8 @@ This is the separate Vercel authentication and profile API. The desktop app send
 
 Profile requests require `Authorization: Bearer <Firebase ID token>`. In the desktop app, Electron's main process holds and refreshes tokens; they are not returned to the React renderer. Browser-hosted development uses an in-memory fallback and is not intended for production. Firestore profile documents are keyed by the verified UID; clients cannot choose another user's document.
 
+Failed password attempts are tracked in Firestore by a hash of the normalized email. Five consecutive credential failures lock sign-in for 15 minutes; a successful login clears the counter. This enforcement runs in the Vercel API, not in local app storage.
+
 ## Firebase setup
 
 1. Create a Firebase project and enable **Authentication → Email/Password**.
