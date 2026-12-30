@@ -59,6 +59,11 @@ const AUTH_ERROR_MAP = {
     status: 503,
     message: 'Email and password sign-in is not enabled for this project.',
   },
+  API_KEY_INVALID: {
+    code: 'auth/internal-error',
+    status: 503,
+    message: 'Firebase Authentication is not configured correctly.',
+  },
 };
 
 export class FirebaseAuthApiError extends Error {
@@ -97,7 +102,7 @@ async function postFirebaseJson(url, body, contentType = 'application/json') {
   }
 
   if (!response.ok) {
-    const rawCode = result.error?.message?.split(':')[0] || '';
+    const rawCode = result.error?.message?.split(':')[0]?.trim() || '';
     const mapped = AUTH_ERROR_MAP[rawCode];
     if (mapped) {
       throw new FirebaseAuthApiError(mapped.code, mapped.status, mapped.message);

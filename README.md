@@ -11,7 +11,7 @@ This is the separate Vercel authentication and profile API. The desktop app send
 - `GET /api/users/me` — get or initialize the signed-in user's profile
 - `PATCH /api/users/me` — update `displayName` and/or `companyName`
 
-Profile requests require `Authorization: Bearer <Firebase ID token>`. The Electron main process holds and refreshes tokens; they are not returned to the React renderer. Firestore profile documents are keyed by the verified UID; clients cannot choose another user's document.
+Profile requests require `Authorization: Bearer <Firebase ID token>`. In the desktop app, Electron's main process holds and refreshes tokens; they are not returned to the React renderer. Browser-hosted development uses an in-memory fallback and is not intended for production. Firestore profile documents are keyed by the verified UID; clients cannot choose another user's document.
 
 ## Firebase setup
 
@@ -22,7 +22,7 @@ Profile requests require `Authorization: Bearer <Firebase ID token>`. The Electr
 5. Deploy this folder as the Vercel project root with the **Other** preset so `api/` functions are discovered.
 6. Publish the included Firestore rules. The API uses the Admin SDK; browser access to Firestore stays denied.
 
-For local API testing, copy `.env.example` to `.env.local`. The desktop app configures its Vercel URL with `LOGIN_API_URL`.
+For local API testing, copy `.env.example` to `.env.local`. The desktop app configures its Vercel URL with `LOGIN_API_URL`; browser-hosted development uses `VITE_LOGIN_API_URL`.
 
 ## Deployment boundary
 
