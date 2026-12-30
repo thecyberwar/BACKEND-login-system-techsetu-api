@@ -18,6 +18,11 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Method not allowed.' });
   }
 
+  const authorization = req.headers.authorization;
+  if (typeof authorization !== 'string' || !/^Bearer\s+\S+$/i.test(authorization)) {
+    return res.status(401).json({ ok: false, error: 'Sign in is required.' });
+  }
+
   try {
     const { authenticateRequest, getFirebaseServices } = await import('../_lib/firebase.js');
     const user = await authenticateRequest(req);

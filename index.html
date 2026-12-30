@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="Official TECH SETU account services status."
+    />
+    <title>TECH SETU | Account Services</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, "Segoe UI", Arial, sans-serif;
+        background: #071411;
+        color: #eefcf5;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background:
+          radial-gradient(ellipse at 50% 0%, #123a2d 0, transparent 52%),
+          #071411;
+      }
+
+      main {
+        width: min(100%, 680px);
+        padding: clamp(28px, 7vw, 56px);
+        border: 1px solid #204b3a;
+        border-radius: 20px;
+        background: rgb(9 27 21 / 92%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 28%);
+        text-align: center;
+      }
+
+      img {
+        width: 112px;
+        height: 112px;
+        object-fit: contain;
+      }
+
+      .eyebrow {
+        margin: 22px 0 8px;
+        color: #5de0a1;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(30px, 7vw, 44px);
+        letter-spacing: -0.04em;
+      }
+
+      .description {
+        max-width: 470px;
+        margin: 16px auto 28px;
+        color: #abc2b8;
+        font-size: 16px;
+        line-height: 1.65;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 16px;
+        border: 1px solid #285742;
+        border-radius: 999px;
+        background: #10291f;
+        color: #c9f8df;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .status-indicator {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #f0bf58;
+      }
+
+      .status[data-state="online"] .status-indicator {
+        background: #48dc8c;
+        box-shadow: 0 0 12px rgb(72 220 140 / 60%);
+      }
+
+      .status[data-state="offline"] .status-indicator {
+        background: #ff746f;
+      }
+
+      footer {
+        margin-top: 32px;
+        color: #738a80;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/tech-setu-logo.png" alt="TECH SETU" />
+      <p class="eyebrow">Official account services</p>
+      <h1>TECH SETU</h1>
+      <p class="description">
+        Account sign-in and profile services for the TECH SETU application.
+        Private account data is only returned to authenticated app requests.
+      </p>
+      <div id="service-status" class="status" role="status" aria-live="polite">
+        <span class="status-indicator" aria-hidden="true"></span>
+        <span id="status-label">Checking service status…</span>
+      </div>
+      <footer>Authorized service · TECH SETU</footer>
+    </main>
+    <script>
+      const status = document.getElementById("service-status");
+      const label = document.getElementById("status-label");
+
+      fetch("/api/health", { cache: "no-store" })
+        .then((response) => {
+          if (!response.ok) throw new Error("Health check failed.");
+          return response.json();
+        })
+        .then((result) => {
+          if (result.ok !== true) throw new Error("Health check failed.");
+          status.dataset.state = "online";
+          label.textContent = "Account service is online";
+        })
+        .catch(() => {
+          status.dataset.state = "offline";
+          label.textContent = "Account service is unavailable";
+        });
+    </script>
+  </body>
+</html>
